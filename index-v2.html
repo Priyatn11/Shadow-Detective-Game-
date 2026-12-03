@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teachable Machine Classifier</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success: #10b981;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .mode-tabs {
+            display: flex;
+            background-color: var(--bg-color);
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 8px 12px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            font-weight: 600;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .viewport {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-height: 320px;
+            background-color: var(--bg-color);
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .viewport.has-media {
+            border-style: solid;
+        }
+
+        .viewport canvas, .viewport img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .placeholder-text {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, opacity 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background-color: var(--danger-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #162033;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .results-section {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .results-header {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .prediction-item {
+            margin-bottom: 12px;
+        }
+
+        .prediction-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .prediction-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .class-label {
+            font-weight: 500;
+        }
+
+        .top-match .class-label {
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        .confidence-value {
+            font-variant-numeric: tabular-nums;
+            color: var(--text-muted);
+        }
+
+        .top-match .confidence-value {
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background-color: var(--card-bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent);
+            border-radius: 4px;
+            transition: width 0.15s ease-out, background-color 0.2s;
+        }
+
+        .top-match .progress-bar {
+            background-color: var(--success);
+        }
+
+        .status-banner {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 8px 0;
+        }
+
+        .error-text {
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Image Classifier</h1>
+        <p class="subtitle">Powered by Google Teachable Machine</p>
+    </header>
+
+    <div class="mode-tabs">
+        <button class="tab-btn active" id="tab-webcam" onclick="switchMode('webcam')">Webcam</button>
+        <button class="tab-btn" id="tab-upload" onclick="switchMode('upload')">Upload Image</button>
+    </div>
+
+    <div class="viewport" id="viewport">
+        <span class="placeholder-text" id="placeholder">Click "Start Camera" to begin real-time detection</span>
+        <img id="uploaded-image" style="display: none;" alt="Uploaded preview" />
+    </div>
+
+    <!-- Webcam Controls -->
+    <div class="controls" id="webcam-controls">
+        <button class="btn btn-primary" id="start-btn" onclick="startWebcam()">Start Camera</button>
+        <button class="btn btn-secondary" id="flip-btn" onclick="toggleFlip()" style="display: none;">Flip Camera</button>
+        <button class="btn btn-danger" id="stop-btn" onclick="stopWebcam()" style="display: none;">Stop</button>
+    </div>
+
+    <!-- Upload Controls -->
+    <div class="controls" id="upload-controls" style="display: none;">
+        <input type="file" id="file-input" accept="image/*" onchange="handleImageUpload(event)" />
+        <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">Choose Image</button>
+    </div>
+
+    <div class="results-section">
+        <div class="results-header">Predictions</div>
+        <div id="predictions-container">
+            <div class="status-banner" id="status-msg">Initializing AI model...</div>
+        </div>
+    </div>
+</div>
+
+<!-- TensorFlow.js & Teachable Machine Libraries -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script>
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/7h09E-pfB/";
+
+    let model = null;
+    let webcam = null;
+    let maxPredictions = 0;
+    let isWebcamRunning = false;
+    let animationFrameId = null;
+    let facingMode = "user"; // "user" (front) or "environment" (back)
+
+    // Preload the model as soon as the page opens
+    window.addEventListener("DOMContentLoaded", loadModel);
+
+    async function loadModel() {
+        const statusMsg = document.getElementById("status-msg");
+        try {
+            model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+            maxPredictions = model.getTotalClasses();
+            buildPredictionBars();
+            statusMsg.style.display = "none";
+        } catch (err) {
+            console.error("Failed to load model:", err);
+            statusMsg.innerHTML = `<span class="error-text">Failed to load model. Check your internet connection or model URL.</span>`;
+        }
+    }
+
+    function buildPredictionBars() {
+        const container = document.getElementById("predictions-container");
+        const classLabels = model.getClassLabels();
+        container.innerHTML = "";
+
+        for (let i = 0; i < maxPredictions; i++) {
+            const item = document.createElement("div");
+            item.className = "prediction-item";
+            item.id = `pred-${i}`;
+            item.innerHTML = `
+                <div class="prediction-info">
+                    <span class="class-label">${classLabels[i] || `Class ${i + 1}`}</span>
+                    <span class="confidence-value">0.0%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-bar"></div>
+                </div>
+            `;
+            container.appendChild(item);
+        }
+    }
+
+    function switchMode(mode) {
+        document.getElementById("tab-webcam").classList.toggle("active", mode === "webcam");
+        document.getElementById("tab-upload").classList.toggle("active", mode === "upload");
+
+        document.getElementById("webcam-controls").style.display = mode === "webcam" ? "flex" : "none";
+        document.getElementById("upload-controls").style.display = mode === "upload" ? "flex" : "none";
+
+        const viewport = document.getElementById("viewport");
+        const placeholder = document.getElementById("placeholder");
+        const uploadedImg = document.getElementById("uploaded-image");
+
+        if (mode === "upload") {
+            stopWebcam();
+            uploadedImg.style.display = uploadedImg.src ? "block" : "none";
+            placeholder.style.display = uploadedImg.src ? "none" : "block";
+            placeholder.innerText = "Upload an image to classify it";
+            viewport.classList.toggle("has-media", Boolean(uploadedImg.src));
+            if (uploadedImg.src) predictImage(uploadedImg);
+        } else {
+            uploadedImg.style.display = "none";
+            viewport.classList.remove("has-media");
+            placeholder.style.display = "block";
+            placeholder.innerText = 'Click "Start Camera" to begin real-time detection';
+            resetBars();
+        }
+    }
+
+    async function startWebcam() {
+        if (!model) {
+            alert("Model is still loading, please wait a moment.");
+            return;
+        }
+
+        const startBtn = document.getElementById("start-btn");
+        const flipBtn = document.getElementById("flip-btn");
+        const stopBtn = document.getElementById("stop-btn");
+        const viewport = document.getElementById("viewport");
+        const placeholder = document.getElementById("placeholder");
+
+        startBtn.disabled = true;
+        startBtn.innerText = "Starting...";
+
+        try {
+            const flip = (facingMode === "user");
+            webcam = new tmImage.Webcam(320, 320, flip);
+            await webcam.setup({ facingMode: facingMode });
+            await webcam.play();
+
+            isWebcamRunning = true;
+            placeholder.style.display = "none";
+            viewport.classList.add("has-media");
+
+            // Remove old canvas if present
+            const existingCanvas = viewport.querySelector("canvas");
+            if (existingCanvas) existingCanvas.remove();
+            viewport.appendChild(webcam.canvas);
+
+            startBtn.style.display = "none";
+            flipBtn.style.display = "inline-flex";
+            stopBtn.style.display = "inline-flex";
+
+            animationFrameId = window.requestAnimationFrame(webcamLoop);
+        } catch (err) {
+            console.error("Webcam error:", err);
+            placeholder.innerHTML = `<span class="error-text">Camera access denied or unavailable. Ensure you are using HTTPS.</span>`;
+            startBtn.disabled = false;
+            startBtn.innerText = "Retry Camera";
+        }
+    }
+
+    function stopWebcam() {
+        isWebcamRunning = false;
+        if (animationFrameId) {
+            window.cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+        }
+        if (webcam) {
+            webcam.stop();
+            const viewport = document.getElementById("viewport");
+            const canvas = viewport.querySelector("canvas");
+            if (canvas) canvas.remove();
+            webcam = null;
+        }
+
+        const startBtn = document.getElementById("start-btn");
+        startBtn.style.display = "inline-flex";
+        startBtn.disabled = false;
+        startBtn.innerText = "Start Camera";
+
+        document.getElementById("flip-btn").style.display = "none";
+        document.getElementById("stop-btn").style.display = "none";
+        document.getElementById("viewport").classList.remove("has-media");
+
+        const placeholder = document.getElementById("placeholder");
+        placeholder.style.display = "block";
+        placeholder.innerText = 'Click "Start Camera" to begin real-time detection';
+        resetBars();
+    }
+
+    async function toggleFlip() {
+        facingMode = (facingMode === "user") ? "environment" : "user";
+        stopWebcam();
+        await startWebcam();
+    }
+
+    async function webcamLoop() {
+        if (!isWebcamRunning) return;
+        webcam.update();
+        await predictImage(webcam.canvas);
+        animationFrameId = window.requestAnimationFrame(webcamLoop);
+    }
+
+    function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = document.getElementById("uploaded-image");
+            img.onload = function() {
+                document.getElementById("placeholder").style.display = "none";
+                document.getElementById("viewport").classList.add("has-media");
+                img.style.display = "block";
+                predictImage(img);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async function predictImage(imageElement) {
+        if (!model) return;
+        const predictions = await model.predict(imageElement);
+
+        // Find highest probability class to highlight it
+        let maxProb = -1;
+        let topIndex = -1;
+        predictions.forEach((p, idx) => {
+            if (p.probability > maxProb) {
+                maxProb = p.probability;
+                topIndex = idx;
+            }
+        });
+
+        predictions.forEach((p, i) => {
+            const percentage = (p.probability * 100).toFixed(1);
+            const itemEl = document.getElementById(`pred-${i}`);
+            if (!itemEl) return;
+
+            itemEl.querySelector(".confidence-value").innerText = `${percentage}%`;
+            itemEl.querySelector(".progress-bar").style.width = `${percentage}%`;
+
+            // Highlight top match if confidence > 50%
+            if (i === topIndex && p.probability > 0.5) {
+                itemEl.classList.add("top-match");
+            } else {
+                itemEl.classList.remove("top-match");
+            }
+        });
+    }
+
+    function resetBars() {
+        for (let i = 0; i < maxPredictions; i++) {
+            const itemEl = document.getElementById(`pred-${i}`);
+            if (!itemEl) continue;
+            itemEl.classList.remove("top-match");
+            itemEl.querySelector(".confidence-value").innerText = "0.0%";
+            itemEl.querySelector(".progress-bar").style.width = "0%";
+        }
+    }
+</script>
+
+</body>
+</html>
